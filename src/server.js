@@ -143,9 +143,10 @@ app.post("/api/recommend-policy", async (req, res) => {
                 `of ${recommendation.makespan} time units.`;
         } else {
             reason =
-                `${recommendation.policy} achieves the lowest makespan ` +
-                `of ${recommendation.makespan} time units and has the ` +
-                `lowest total queue waiting time among the tied policies.`;
+                `All tied policies achieve the best makespan of ` +
+                `${bestMakespan} time units. ${recommendation.policy} ` +
+                `is selected using the tie-breaking rules: lowest total ` +
+                `queue waiting time, followed by the predefined policy order.`;
         }
 
         const recommendationResult = {
