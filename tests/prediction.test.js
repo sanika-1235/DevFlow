@@ -24,12 +24,70 @@ function createHistoryRecord(jobs, makespan, policy = "FIFO", workerCount = 2) {
 }
 
 test("calculates similarity for identical pipelines", () => {
-    const similarity = calculateSimilarity(
-        currentJobs,
-        currentJobs
-    );
+    const similarity = calculateSimilarity(currentJobs, currentJobs);
 
     assert.equal(similarity, 1);
+});
+
+test("recognizes equivalent pipelines with different job IDs", () => {
+    const renamedJobs = [
+        { id: "X", duration: 3, dependencies: [] },
+        { id: "Y", duration: 5, dependencies: ["X"] },
+        { id: "Z", duration: 2, dependencies: [] }
+    ];
+
+    assert.equal(
+        calculateSimilarity(currentJobs, renamedJobs),
+        1
+    );
+});
+
+test("distinguishes non-isomorphic graphs with identical degree profiles", () => {
+    const diamond = [
+        { id: "A", duration: 3, dependencies: [] },
+        { id: "B", duration: 3, dependencies: ["A"] },
+        { id: "C", duration: 3, dependencies: ["A"] },
+        { id: "D", duration: 3, dependencies: ["B", "C"] }
+    ];
+
+    const alternateGraph = [
+        { id: "W", duration: 3, dependencies: [] },
+        { id: "X", duration: 3, dependencies: ["W"] },
+        { id: "Y", duration: 3, dependencies: ["X"] },
+        { id: "Z", duration: 3, dependencies: ["W", "Y"] }
+    ];
+
+    const similarity = calculateSimilarity(diamond, alternateGraph);
+
+    assert.ok(similarity < 1);
+    assert.ok(similarity >= 0);
+});
+
+test("predicts using partially similar non-isomorphic pipelines", () => {
+    const diamond = [
+        { id: "A", duration: 3, dependencies: [] },
+        { id: "B", duration: 3, dependencies: ["A"] },
+        { id: "C", duration: 3, dependencies: ["A"] },
+        { id: "D", duration: 3, dependencies: ["B", "C"] }
+    ];
+
+    const alternateGraph = [
+        { id: "W", duration: 3, dependencies: [] },
+        { id: "X", duration: 3, dependencies: ["W"] },
+        { id: "Y", duration: 3, dependencies: ["X"] },
+        { id: "Z", duration: 3, dependencies: ["W", "Y"] }
+    ];
+
+    const result = predictMakespan(
+        diamond,
+        2,
+        "FIFO",
+        [createHistoryRecord(alternateGraph, 12)]
+    );
+
+    assert.equal(result.predictionAvailable, true);
+    assert.equal(result.matchedRecords, 1);
+    assert.equal(result.predictedMakespan, 12);
 });
 
 test("predicts makespan using matching historical records", () => {
@@ -39,12 +97,7 @@ test("predicts makespan using matching historical records", () => {
         createHistoryRecord(currentJobs, 14)
     ];
 
-    const result = predictMakespan(
-        currentJobs,
-        2,
-        "FIFO",
-        history
-    );
+    const result = predictMakespan(currentJobs, 2, "FIFO", history);
 
     assert.equal(result.success, true);
     assert.equal(result.predictionAvailable, true);
@@ -59,12 +112,7 @@ test("ignores records with a different scheduling policy", () => {
         createHistoryRecord(currentJobs, 12, "CRITICAL_PATH")
     ];
 
-    const result = predictMakespan(
-        currentJobs,
-        2,
-        "FIFO",
-        history
-    );
+    const result = predictMakespan(currentJobs, 2, "FIFO", history);
 
     assert.equal(result.predictionAvailable, false);
     assert.equal(result.matchedRecords, 0);
@@ -76,12 +124,7 @@ test("ignores records with a different worker count", () => {
         createHistoryRecord(currentJobs, 12, "FIFO", 4)
     ];
 
-    const result = predictMakespan(
-        currentJobs,
-        2,
-        "FIFO",
-        history
-    );
+    const result = predictMakespan(currentJobs, 2, "FIFO", history);
 
     assert.equal(result.predictionAvailable, false);
 });
@@ -98,12 +141,7 @@ test("returns insufficient data when no similar history exists", () => {
         createHistoryRecord(differentJobs, 15)
     ];
 
-    const result = predictMakespan(
-        currentJobs,
-        2,
-        "FIFO",
-        history
-    );
+    const result = predictMakespan(currentJobs, 2, "FIFO", history);
 
     assert.equal(result.predictionAvailable, false);
     assert.equal(result.confidence, "INSUFFICIENT_DATA");
