@@ -58,6 +58,8 @@ function simulate(jobs, workerCount, policy = "FIFO") {
     const readySince = new Map();
     const totalWaitingTime = new Map();
     const completed = new Set();
+    const queued = new Set();
+    const readyQueue = [];
     const running = [];
     const schedule = [];
 
@@ -72,27 +74,44 @@ function simulate(jobs, workerCount, policy = "FIFO") {
         }
     }
 
+    function enqueueReadyJobs() {
+        for (const job of jobs) {
+            const isRunning = running.some(
+                item => item.id === job.id
+            );
+
+            if (
+                !completed.has(job.id) &&
+                !isRunning &&
+                !queued.has(job.id) &&
+                remainingDependencies.get(job.id) === 0
+            ) {
+                readyQueue.push(job);
+                queued.add(job.id);
+            }
+        }
+    }
+
+    enqueueReadyJobs();
+
     let currentTime = 0;
 
     while (completed.size < jobs.length) {
-        const readyJobs = jobs.filter(job =>
-            !completed.has(job.id) &&
-            !running.some(item => item.id === job.id) &&
-            remainingDependencies.get(job.id) === 0
-        );
-
-        while (running.length < workerCount && readyJobs.length > 0) {
+        while (running.length < workerCount && readyQueue.length > 0) {
             if (policy === "SJF") {
-                readyJobs.sort((a, b) => a.duration - b.duration);
+                readyQueue.sort(
+                    (a, b) => a.duration - b.duration
+                );
             } else if (policy === "CRITICAL_PATH") {
-                readyJobs.sort(
+                readyQueue.sort(
                     (a, b) =>
                         criticalPathLengths.get(b.id) -
                         criticalPathLengths.get(a.id)
                 );
             }
 
-            const job = readyJobs.shift();
+            const job = readyQueue.shift();
+            queued.delete(job.id);
 
             const waitingTime =
                 currentTime - readySince.get(job.id);
@@ -102,7 +121,6 @@ function simulate(jobs, workerCount, policy = "FIFO") {
                 (totalWaitingTime.get(job.id) ?? 0) + waitingTime
             );
 
-            // Find the first available worker.
             const busyWorkers = new Set(
                 running.map(item => item.workerId)
             );
@@ -167,6 +185,8 @@ function simulate(jobs, workerCount, policy = "FIFO") {
                 running.splice(i, 1);
             }
         }
+
+        enqueueReadyJobs();
     }
 
     const totalWorkTime = schedule.reduce(

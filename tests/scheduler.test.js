@@ -83,7 +83,30 @@ test("rejects unsupported scheduling policies", () => {
     );
 });
 
-// 4. Policy comparison
+// 4. FIFO ready-queue ordering
+test("FIFO schedules jobs in the order they enter the ready queue", () => {
+    const jobs = [
+        { id: "A", duration: 2, dependencies: [] },
+        { id: "B", duration: 8, dependencies: ["A"] },
+        { id: "C", duration: 7, dependencies: [] },
+        { id: "D", duration: 1, dependencies: [] },
+        { id: "E", duration: 1, dependencies: [] }
+    ];
+
+    const result = simulate(jobs, 2, "FIFO");
+
+    assert.deepStrictEqual(
+        result.schedule.map(job => job.jobId),
+        ["A", "C", "D", "E", "B"]
+    );
+
+    assert.equal(result.makespan, 12);
+    assert.equal(result.workerUtilization, 79.17);
+    assert.equal(result.totalQueueWaitingTime, 7);
+    assert.equal(result.averageQueueWaitingTime, 1.4);
+});
+
+// 5. Policy comparison
 test("compares FIFO, SJF and CRITICAL_PATH scheduling policies", () => {
     const jobs = [
         { id: "A", duration: 2, dependencies: [] },
@@ -95,12 +118,12 @@ test("compares FIFO, SJF and CRITICAL_PATH scheduling policies", () => {
 
     const expectedResults = {
         FIFO: {
-            makespan: 10,
-            workerUtilization: 95,
-            totalQueueWaitingTime: 15,
-            averageQueueWaitingTime: 3,
-            jobOrder: ["A", "C", "B", "D", "E"],
-            waitingTimes: [0, 0, 0, 7, 8]
+            makespan: 12,
+            workerUtilization: 79.17,
+            totalQueueWaitingTime: 7,
+            averageQueueWaitingTime: 1.4,
+            jobOrder: ["A", "C", "D", "E", "B"],
+            waitingTimes: [0, 0, 2, 3, 2]
         },
 
         SJF: {
@@ -166,7 +189,7 @@ test("compares FIFO, SJF and CRITICAL_PATH scheduling policies", () => {
     }
 });
 
-// 5. Verify schedule timing and worker assignment
+// 6. Verify schedule timing and worker assignment
 test("assigns jobs to workers without overlapping executions", () => {
     const jobs = [
         { id: "A", duration: 3, dependencies: [] },

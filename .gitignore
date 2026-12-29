@@ -1,2 +1,18 @@
+
+# Environment variables
 .env
+.env.*
+
+# Dependencies
 node_modules/
+
+# Generated frontend build
+client/dist/
+
+# Playwright generated output
+test-results/
+playwright-report/
+playwright/.cache/
+
+# Debug logs
+npm-debug.log*

@@ -17,14 +17,22 @@ after(async () => {
     await mongoose.disconnect();
 });
 
-test("GET / returns the DevFlow API welcome message", async () => {
-    const response = await request(app).get("/");
+test("GET /api/health returns the API status", async () => {
+    const response = await request(app).get("/api/health");
 
     assert.equal(response.status, 200);
     assert.deepStrictEqual(response.body, {
-        message: "Welcome to DevFlow API",
+        message: "DevFlow API is running",
         status: "running"
     });
+});
+
+test("GET / serves the React production application", async () => {
+    const response = await request(app).get("/");
+
+    assert.equal(response.status, 200);
+    assert.match(response.headers["content-type"], /text\/html/);
+    assert.match(response.text, /<div id="root">/);
 });
 
 test("POST /api/simulate rejects an invalid pipeline", async () => {
@@ -220,7 +228,6 @@ test("POST /api/compare compares all scheduling policies", async () => {
 
     assert.equal(response.status, 200);
     assert.equal(response.body.success, true);
-
     assert.equal(response.body.comparisons.length, 3);
 
     assert.deepStrictEqual(
@@ -235,6 +242,7 @@ test("POST /api/compare compares all scheduling policies", async () => {
         ["FIFO", "SJF", "CRITICAL_PATH"]
     );
 });
+
 test("POST /api/recommend-policy recommends a scheduling policy", async () => {
     const response = await request(app)
         .post("/api/recommend-policy")
@@ -246,17 +254,20 @@ test("POST /api/recommend-policy recommends a scheduling policy", async () => {
             ],
             workerCount: 2
         });
+
     assert.equal(response.status, 200);
     assert.equal(response.body.success, true);
     assert.ok(response.body.recommendation);
     assert.equal(response.body.recommendation.policy, "FIFO");
     assert.equal(response.body.bestMakespan, 8);
-    assert.deepEqual(response.body.bestPolicies, [
+
+    assert.deepStrictEqual(response.body.bestPolicies, [
         "FIFO",
         "SJF",
         "CRITICAL_PATH"
     ]);
 });
+
 test("POST /api/simulate executes and saves a valid pipeline", async () => {
     const response = await request(app)
         .post("/api/simulate")
@@ -273,13 +284,14 @@ test("POST /api/simulate executes and saves a valid pipeline", async () => {
     assert.equal(response.status, 200);
     assert.equal(response.body.success, true);
 });
+
 test("GET /api/history retrieves simulation history", async () => {
-    const response = await request(app)
-        .get("/api/history");
+    const response = await request(app).get("/api/history");
 
     assert.equal(response.status, 200);
     assert.equal(response.body.success, true);
 });
+
 test("POST /api/predict-makespan predicts using historical data", async () => {
     const response = await request(app)
         .post("/api/predict-makespan")

@@ -1,4 +1,5 @@
 
+const path = require("path");
 require("dotenv").config();
 
 const express = require("express");
@@ -11,20 +12,22 @@ const Simulation = require("./models/Simulation");
 const app = express();
 const PORT = process.env.PORT || 3000;
 
+const clientDistPath = path.resolve(__dirname, "../client/dist");
+
 app.use(express.json());
 
-// Root API route
-app.get("/", (req, res) => {
+// Serve the React production build.
+app.use(express.static(clientDistPath));
+
+// Backend health check.
+app.get("/api/health", (req, res) => {
     res.json({
-        message: "Welcome to DevFlow API",
+        message: "DevFlow API is running",
         status: "running"
     });
 });
 
-// Serve static files
-app.use(express.static("public"));
-
-// Run one scheduling policy and save its result
+// Run one scheduling policy and save its result.
 app.post("/api/simulate", async (req, res) => {
     try {
         const { jobs, workerCount, policy = "FIFO" } = req.body;
@@ -50,7 +53,7 @@ app.post("/api/simulate", async (req, res) => {
     }
 });
 
-// Compare all scheduling policies and save the comparison
+// Compare all scheduling policies and save the comparison.
 app.post("/api/compare", async (req, res) => {
     try {
         const { jobs, workerCount } = req.body;
@@ -101,11 +104,10 @@ app.post("/api/compare", async (req, res) => {
     }
 });
 
-// Intelligently recommend the best scheduling policy
+// Recommend the best scheduling policy.
 app.post("/api/recommend-policy", async (req, res) => {
     try {
         const { jobs, workerCount } = req.body;
-
         const policies = ["FIFO", "SJF", "CRITICAL_PATH"];
 
         const comparisons = policies.map((policy) => {
@@ -179,7 +181,7 @@ app.post("/api/recommend-policy", async (req, res) => {
     }
 });
 
-// Analyze performance with different worker counts
+// Analyze performance with different worker counts.
 app.post("/api/worker-analysis", (req, res) => {
     try {
         const {
@@ -249,7 +251,7 @@ app.post("/api/worker-analysis", (req, res) => {
     }
 });
 
-// Analyze the Critical Path using CPM
+// Analyze the critical path using CPM.
 app.post("/api/critical-path", (req, res) => {
     try {
         const { jobs } = req.body;
@@ -267,7 +269,7 @@ app.post("/api/critical-path", (req, res) => {
     }
 });
 
-// Predict makespan using historical simulation records
+// Predict makespan using historical simulation records.
 app.post("/api/predict-makespan", async (req, res) => {
     try {
         const {
@@ -276,7 +278,6 @@ app.post("/api/predict-makespan", async (req, res) => {
             policy = "FIFO"
         } = req.body;
 
-        // Retrieve recent individual simulation records.
         const historicalRecords = await Simulation.find({
             policy,
             workerCount
@@ -285,7 +286,6 @@ app.post("/api/predict-makespan", async (req, res) => {
             .limit(20)
             .lean();
 
-        // Generate a prediction using the historical records.
         const prediction = predictMakespan(
             jobs,
             workerCount,
@@ -302,7 +302,7 @@ app.post("/api/predict-makespan", async (req, res) => {
     }
 });
 
-// Retrieve the latest 20 saved simulations
+// Retrieve the latest 20 saved simulations.
 app.get("/api/history", async (req, res) => {
     try {
         const history = await Simulation.find()
@@ -323,7 +323,23 @@ app.get("/api/history", async (req, res) => {
     }
 });
 
-// Start server after MongoDB connects
+// Serve the React application for non-API browser routes.
+app.use((req, res, next) => {
+    if (req.method !== "GET" || req.path.startsWith("/api")) {
+        return next();
+    }
+
+    res.sendFile(
+        path.join(clientDistPath, "index.html"),
+        (error) => {
+            if (error) {
+                next(error);
+            }
+        }
+    );
+});
+
+// Start server after MongoDB connects.
 async function startServer() {
     try {
         await connectDB();
@@ -339,7 +355,7 @@ async function startServer() {
     }
 }
 
-// Start only when this file is executed directly
+// Start only when this file is executed directly.
 if (require.main === module) {
     startServer();
 }

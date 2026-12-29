@@ -1,16 +1,78 @@
-# React + Vite
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+# DevFlow Frontend
 
-Currently, two official plugins are available:
+The frontend for **DevFlow – CI Pipeline Scheduling Simulator**, a web application for simulating, comparing, and analyzing CI pipeline scheduling strategies.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Tech Stack
 
-## React Compiler
+- React
+- Vite
+- JavaScript
+- CSS
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Features
 
-## Expanding the ESLint configuration
+- Create and configure CI pipeline jobs.
+- Define job dependencies.
+- Validate pipeline configurations.
+- Visualize pipeline execution through Gantt timelines.
+- Compare FIFO, SJF, and Critical Path scheduling policies.
+- Analyze worker utilization and execution metrics.
+- View critical path analysis and bottleneck information.
+- Explore simulation history and scheduling recommendations.
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+## Getting Started
+
+### Prerequisites
+
+- Node.js
+- npm
+- DevFlow backend running locally
+
+### Install Dependencies
+
+From the frontend directory:
+
+```bash
+npm install
+```
+
+### Start Development Server
+
+```bash
+npm run dev
+```
+
+The frontend runs at:
+
+```text
+http://localhost:5173
+```
+
+### Production Build
+
+```bash
+npm run build
+```
+
+The production files are generated in the `dist/` directory.
+
+### Preview Production Build
+
+```bash
+npm run preview
+```
+
+## Backend Integration
+
+The frontend communicates with the DevFlow Express backend for pipeline simulation, scheduling analysis, policy comparison, and execution history.
+
+During local development, ensure the backend is running at:
+
+```text
+http://localhost:3000
+```
+
+## Related Documentation
+
+See the [root README](../README.md) for complete project documentation, backend setup, API endpoints, architecture, and testing instructions.
