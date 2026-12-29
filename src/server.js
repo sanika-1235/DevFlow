@@ -12,14 +12,17 @@ const app = express();
 const PORT = process.env.PORT || 3000;
 
 app.use(express.json());
-app.use(express.static("public"));
 
+// Root API route
 app.get("/", (req, res) => {
     res.json({
         message: "Welcome to DevFlow API",
         status: "running"
     });
 });
+
+// Serve static files
+app.use(express.static("public"));
 
 // Run one scheduling policy and save its result
 app.post("/api/simulate", async (req, res) => {
@@ -336,4 +339,9 @@ async function startServer() {
     }
 }
 
-startServer();
+// Start only when this file is executed directly
+if (require.main === module) {
+    startServer();
+}
+
+module.exports = { app, startServer };

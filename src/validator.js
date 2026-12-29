@@ -1,3 +1,4 @@
+
 function validateUniqueIds(jobs) {
     const seen = new Set();
 
@@ -14,8 +15,6 @@ function validateUniqueIds(jobs) {
 
     return { valid: true };
 }
-
-
 
 function validateDurations(jobs) {
     for (const job of jobs) {
@@ -34,8 +33,6 @@ function validateDurations(jobs) {
     return { valid: true };
 }
 
-
-
 function validateDependencies(jobs) {
     const jobIds = new Set();
 
@@ -44,7 +41,19 @@ function validateDependencies(jobs) {
     }
 
     for (const job of jobs) {
-        for (const dependencyId of job.dependencies ?? []) {
+        const dependencies = job.dependencies ?? [];
+        const seenDependencies = new Set();
+
+        for (const dependencyId of dependencies) {
+            if (seenDependencies.has(dependencyId)) {
+                return {
+                    valid: false,
+                    error: `Job ${job.id} has duplicate dependency: ${dependencyId}`
+                };
+            }
+
+            seenDependencies.add(dependencyId);
+
             if (!jobIds.has(dependencyId)) {
                 return {
                     valid: false,
@@ -56,7 +65,6 @@ function validateDependencies(jobs) {
 
     return { valid: true };
 }
-
 
 function hasCycle(jobs) {
     const dependencies = new Map();
@@ -97,7 +105,6 @@ function hasCycle(jobs) {
     return false;
 }
 
-
 function validatePipeline(jobs, workerCount) {
     // Check that jobs is an array and is not empty.
     if (!Array.isArray(jobs) || jobs.length === 0) {
@@ -130,7 +137,7 @@ function validatePipeline(jobs, workerCount) {
             };
         }
 
-        // Dependencies must be an array of string IDs.
+        // Dependencies must be an array of non-empty string IDs.
         if (
             job.dependencies !== undefined &&
             (
@@ -165,7 +172,6 @@ function validatePipeline(jobs, workerCount) {
 
     return { valid: true };
 }
-
 
 module.exports = {
     validateUniqueIds,
