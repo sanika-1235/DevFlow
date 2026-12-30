@@ -16,3 +16,7 @@ playwright/.cache/
 
 # Debug logs
 npm-debug.log*
+
+# Local backup files
+client/src/App.jsx.backup
+client/src/App.jsx.pre-dag-20261230-120840.bak
