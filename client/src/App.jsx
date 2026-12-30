@@ -1,5 +1,6 @@
 
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import DAGEditor from './components/DAGEditor';
 import './App.css';
 
 const sampleJobs = [
@@ -191,6 +192,8 @@ function App() {
     JSON.stringify(sampleJobs, null, 2)
   );
 
+  const [dagJobs, setDagJobs] = useState(sampleJobs);
+
   const [workerCount, setWorkerCount] = useState(2);
   const [policy, setPolicy] = useState('FIFO');
 
@@ -229,6 +232,13 @@ function App() {
   const workerAnalysisInProgress = useRef(false);
   const recommendationInProgress = useRef(false);
   const predictionInProgress = useRef(false);
+
+  const handleDagJobsChange = useCallback((jobs) => {
+    setDagJobs(jobs);
+    completedSimulationSignature.current = null;
+    completedComparisonSignature.current = null;
+    clearCurrentResults();
+  }, []);
 
   useEffect(() => {
     return () => {
@@ -286,6 +296,7 @@ function App() {
     );
 
     setJobsText(JSON.stringify(sampleJobs, null, 2));
+    setDagJobs(sampleJobs);
     setInputMode('visual');
     setWorkerCount(2);
     setPolicy('FIFO');
@@ -357,6 +368,10 @@ function App() {
   function getJobsForRequest() {
     if (inputMode === 'visual') {
       return getVisualJobs();
+    }
+
+    if (inputMode === 'dag') {
+      return dagJobs;
     }
 
     const jobs = JSON.parse(jobsText);
@@ -437,43 +452,51 @@ function App() {
     );
   }
 
-  function switchInputMode() {
-    handleConfigurationChange();
-
-    if (inputMode === 'visual') {
-      try {
-        const jobs = getVisualJobs();
-
-        setJobsText(JSON.stringify(jobs, null, 2));
-        setInputMode('json');
-      } catch (err) {
-        setError(err.message);
-      }
-
-      return;
-    }
+  function switchInputMode(targetMode) {
+    if (targetMode === inputMode) return;
 
     try {
-      const parsedJobs = JSON.parse(jobsText);
+      const jobs = getJobsForRequest();
 
-      if (!Array.isArray(parsedJobs)) {
+      if (!Array.isArray(jobs)) {
         throw new Error('Jobs must be a JSON array.');
       }
 
-      setVisualJobs(
-        parsedJobs.map((job) => ({
-          id: String(job.id ?? ''),
-          duration: job.duration ?? 1,
-          dependenciesText: Array.isArray(job.dependencies)
-            ? job.dependencies.join(', ')
-            : ''
-        }))
-      );
+      handleConfigurationChange();
 
-      setInputMode('visual');
+      if (targetMode === 'json') {
+        setJobsText(JSON.stringify(jobs, null, 2));
+      }
+
+      if (targetMode === 'visual') {
+        setVisualJobs(
+          jobs.map((job) => ({
+            id: String(job.id ?? ''),
+            duration: job.duration ?? 1,
+            dependenciesText: Array.isArray(job.dependencies)
+              ? job.dependencies.join(', ')
+              : ''
+          }))
+        );
+      }
+
+      if (targetMode === 'dag') {
+        setDagJobs(
+          jobs.map((job) => ({
+            id: String(job.id ?? ''),
+            duration: job.duration ?? 1,
+            dependencies: Array.isArray(job.dependencies)
+              ? job.dependencies.map(String)
+              : []
+          }))
+        );
+      }
+
+      setInputMode(targetMode);
+      setError('');
     } catch (err) {
       setError(
-        `Cannot switch to Visual Builder: ${err.message}`
+        `Cannot switch input mode: ${err.message}`
       );
     }
   }
@@ -1102,15 +1125,34 @@ function App() {
                   </p>
                 </div>
 
-                <button
-                  type="button"
-                  className="mode-switch"
-                  onClick={switchInputMode}
-                >
-                  {inputMode === 'visual'
-                    ? 'Switch to JSON Editor'
-                    : 'Switch to Visual Builder'}
-                </button>
+                <div className="input-mode-actions">
+                  <button
+                    type="button"
+                    className="mode-switch"
+                    onClick={() => switchInputMode('visual')}
+                    disabled={inputMode === 'visual'}
+                  >
+                    Visual Builder
+                  </button>
+
+                  <button
+                    type="button"
+                    className="mode-switch"
+                    onClick={() => switchInputMode('json')}
+                    disabled={inputMode === 'json'}
+                  >
+                    JSON Editor
+                  </button>
+
+                  <button
+                    type="button"
+                    className="mode-switch"
+                    onClick={() => switchInputMode('dag')}
+                    disabled={inputMode === 'dag'}
+                  >
+                    DAG Editor
+                  </button>
+                </div>
               </div>
 
               {inputMode === 'visual' ? (
@@ -1202,7 +1244,7 @@ function App() {
                     + Add Another Job
                   </button>
                 </div>
-              ) : (
+              ) : inputMode === 'json' ? (
                 <div className="field-group">
                   <label htmlFor="jobs-json">Jobs JSON</label>
 
@@ -1217,6 +1259,11 @@ function App() {
                     spellCheck="false"
                   />
                 </div>
+              ) : (
+                <DAGEditor
+                  initialJobs={dagJobs}
+                  onJobsChange={handleDagJobsChange}
+                />
               )}
 
               <div className="field-group worker-field">

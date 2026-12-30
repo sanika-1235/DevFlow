@@ -1,0 +1,196 @@
+
+.dag-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: 100%;
+}
+
+.dag-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+  flex-wrap: wrap;
+}
+
+.dag-toolbar h4 {
+  margin: 0 0 5px;
+  color: #e2e8f0;
+  font-size: 15px;
+}
+
+.dag-toolbar p,
+.dag-hint {
+  margin: 0;
+  color: #94a3b8;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.dag-toolbar-actions {
+  display: flex;
+  gap: 9px;
+  flex-wrap: wrap;
+}
+
+.dag-toolbar-actions button {
+  padding: 9px 13px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.dag-add-button {
+  color: #e0e7ff;
+  background: #4f46e5;
+  border: 1px solid #818cf8;
+}
+
+.dag-add-button:hover {
+  background: #4338ca;
+}
+
+.dag-delete-button {
+  color: #fecaca;
+  background: rgba(127, 29, 29, 0.2);
+  border: 1px solid rgba(248, 113, 113, 0.35);
+}
+
+.dag-delete-button:hover {
+  background: rgba(127, 29, 29, 0.4);
+}
+
+.dag-canvas {
+  width: 100%;
+  height: 510px;
+  overflow: hidden;
+  background: #0b1424;
+  border: 1px solid #34445c;
+  border-radius: 12px;
+}
+
+.dag-canvas .react-flow__background {
+  background: #0b1424;
+}
+
+.dag-canvas .react-flow__controls {
+  background: #17243a;
+  border: 1px solid #34445c;
+  box-shadow: none;
+}
+
+.dag-canvas .react-flow__controls-button {
+  background: #17243a;
+  color: #cbd5e1;
+  border-bottom-color: #34445c;
+  fill: #cbd5e1;
+}
+
+.dag-canvas .react-flow__controls-button:hover {
+  background: #263449;
+}
+
+.dag-canvas .react-flow__minimap {
+  background: #17243a;
+  border: 1px solid #34445c;
+  border-radius: 8px;
+}
+
+.dag-job-node {
+  width: 190px;
+  padding: 13px;
+  background: #17243a;
+  border: 1px solid #475569;
+  border-radius: 10px;
+  box-shadow: 0 5px 16px rgba(0, 0, 0, 0.25);
+  transition: border-color 0.2s ease;
+}
+
+.dag-job-node.selected {
+  border: 2px solid #818cf8;
+  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.15);
+}
+
+.dag-node-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.dag-node-header span {
+  color: #818cf8;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.8px;
+}
+
+.dag-node-header strong {
+  color: #f8fafc;
+  font-size: 13px;
+}
+
+.dag-node-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.dag-node-fields label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: #94a3b8;
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.dag-node-fields input {
+  width: 100%;
+  padding: 7px 8px;
+  color: #f1f5f9;
+  background: #0b1424;
+  border: 1px solid #34445c;
+  border-radius: 5px;
+  outline: none;
+  font-size: 12px;
+}
+
+.dag-node-fields input:focus {
+  border-color: #818cf8;
+}
+
+.dag-job-node .react-flow__handle {
+  width: 9px;
+  height: 9px;
+  background: #818cf8;
+  border: 2px solid #17243a;
+}
+
+.dag-hint {
+  padding: 11px 13px;
+  background: rgba(99, 102, 241, 0.07);
+  border: 1px solid rgba(129, 140, 248, 0.18);
+  border-radius: 8px;
+}
+
+@media (max-width: 600px) {
+  .dag-canvas {
+    height: 430px;
+  }
+
+  .dag-toolbar {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .dag-toolbar-actions {
+    width: 100%;
+  }
+
+  .dag-toolbar-actions button {
+    flex: 1;
+  }
+}
