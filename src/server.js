@@ -8,6 +8,7 @@ const { analyzeCriticalPath } = require("./criticalPath");
 const { predictMakespan } = require("./prediction");
 const connectDB = require("./db");
 const Simulation = require("./models/Simulation");
+const githubActionsRouter = require("./githubActions");
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -15,6 +16,7 @@ const PORT = process.env.PORT || 3000;
 const clientDistPath = path.resolve(__dirname, "../client/dist");
 
 app.use(express.json());
+app.use("/api/github-actions", githubActionsRouter);
 
 // Serve the React production build.
 app.use(express.static(clientDistPath));
@@ -361,3 +363,4 @@ if (require.main === module) {
 }
 
 module.exports = { app, startServer };
+

@@ -1,6 +1,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import DAGEditor from './components/DAGEditor';
+import GitHubActionsImporter from './components/GitHubActionsImporter';
 import './App.css';
 
 const sampleJobs = [
@@ -239,6 +240,30 @@ function App() {
     completedComparisonSignature.current = null;
     clearCurrentResults();
   }, []);
+
+  function handleGitHubWorkflowImport(jobs) {
+    if (
+      simulationInProgress.current ||
+      comparisonInProgress.current ||
+      criticalPathInProgress.current ||
+      workerAnalysisInProgress.current ||
+      recommendationInProgress.current ||
+      predictionInProgress.current
+    ) {
+      showNotice(
+        'Please wait until the current operation finishes before importing a workflow.'
+      );
+      return;
+    }
+
+    setDagJobs(jobs);
+    setInputMode('dag');
+    completedSimulationSignature.current = null;
+    completedComparisonSignature.current = null;
+    clearCurrentResults();
+    setError('');
+    showNotice('GitHub Actions workflow imported into the DAG Editor.');
+  }
 
   useEffect(() => {
     return () => {
@@ -1117,6 +1142,8 @@ function App() {
             <h2>Configure Simulation</h2>
 
             <form onSubmit={runSimulation}>
+              <GitHubActionsImporter onImport={handleGitHubWorkflowImport} />
+
               <div className="input-mode-header">
                 <div>
                   <h3>Pipeline Jobs</h3>

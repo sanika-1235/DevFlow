@@ -108,6 +108,8 @@ function createGraph(jobs) {
           target,
           type: 'smoothstep',
           animated: true,
+          selectable: true,
+          interactionWidth: 20,
           markerEnd: {
             type: MarkerType.ArrowClosed,
             color: '#818cf8'
@@ -145,6 +147,8 @@ export default function DAGEditor({
           ...connection,
           type: 'smoothstep',
           animated: true,
+          selectable: true,
+          interactionWidth: 20,
           markerEnd: {
             type: MarkerType.ArrowClosed,
             color: '#818cf8'
@@ -158,6 +162,23 @@ export default function DAGEditor({
       )
     );
   }, [setEdges]);
+
+  const handleEdgeClick = useCallback((event, clickedEdge) => {
+    event.stopPropagation();
+
+    setEdges((currentEdges) =>
+      currentEdges.map((edge) => ({
+        ...edge,
+        selected: edge.id === clickedEdge.id
+      }))
+    );
+  }, [setEdges]);
+
+  const deleteSelectedEdge = () => {
+    setEdges((currentEdges) =>
+      currentEdges.filter((edge) => !edge.selected)
+    );
+  };
 
   useEffect(() => {
     const jobs = nodes.map((node) => ({
@@ -273,6 +294,14 @@ export default function DAGEditor({
           >
             Delete Selected
           </button>
+
+          <button
+            type="button"
+            className="dag-delete-button"
+            onClick={deleteSelectedEdge}
+          >
+            Delete Selected Connection
+          </button>
         </div>
       </div>
 
@@ -284,6 +313,7 @@ export default function DAGEditor({
           onNodesChange={onNodesChange}
           onEdgesChange={onEdgesChange}
           onConnect={handleConnect}
+          onEdgeClick={handleEdgeClick}
           fitView
           fitViewOptions={{ padding: 0.2 }}
           deleteKeyCode={['Backspace', 'Delete']}
@@ -304,7 +334,8 @@ export default function DAGEditor({
         Drag nodes to arrange your pipeline. Connect the right
         handle of a job to the left handle of another job to
         create a dependency. Select a node and use Delete
-        Selected to remove it.
+        Selected to remove it. Select a connection and use
+        Delete Selected Connection to remove only that dependency.
       </p>
     </div>
   );

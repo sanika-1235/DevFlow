@@ -308,3 +308,115 @@ test("POST /api/predict-makespan predicts using historical data", async () => {
     assert.equal(response.status, 200);
     assert.equal(response.body.success, true);
 });
+
+test("POST /api/github-actions/parse parses a valid workflow", async () => {
+    const response = await request(app)
+        .post("/api/github-actions/parse")
+        .send({
+            workflowText: `
+name: CI Pipeline
+
+on:
+  push:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Build
+        run: npm run build
+
+  test:
+    runs-on: ubuntu-latest
+    needs: build
+    steps:
+      - name: Test
+        run: npm test
+`
+        });
+
+    assert.equal(response.status, 200);
+    assert.equal(response.body.success, true);
+    assert.equal(response.body.workflowName, "CI Pipeline");
+    assert.equal(response.body.jobs.length, 2);
+
+    assert.deepStrictEqual(
+        response.body.jobs.map(job => job.id),
+        ["build", "test"]
+    );
+
+    assert.deepStrictEqual(
+        response.body.jobs[1].dependencies,
+        ["build"]
+    );
+
+    assert.equal(response.body.jobs[0].metadata.runsOn, "ubuntu-latest");
+    assert.equal(response.body.jobs[0].metadata.stepCount, 2);
+    assert.equal(response.body.jobs[0].duration, 1);
+});
+
+test("POST /api/github-actions/parse supports custom duration", async () => {
+    const response = await request(app)
+        .post("/api/github-actions/parse")
+        .send({
+            workflowText: `
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - run: npm run build
+`,
+            defaultDuration: 5
+        });
+
+    assert.equal(response.status, 200);
+    assert.equal(response.body.jobs[0].duration, 5);
+});
+
+test("POST /api/github-actions/parse rejects invalid YAML", async () => {
+    const response = await request(app)
+        .post("/api/github-actions/parse")
+        .send({
+            workflowText: `
+jobs:
+  build:
+    steps:
+      - run: npm run build
+      invalid yaml
+`
+        });
+
+    assert.equal(response.status, 400);
+    assert.equal(response.body.success, false);
+    assert.match(response.body.error, /Invalid YAML/);
+});
+
+test("POST /api/github-actions/parse rejects missing workflow content", async () => {
+    const response = await request(app)
+        .post("/api/github-actions/parse")
+        .send({});
+
+    assert.equal(response.status, 400);
+    assert.equal(response.body.success, false);
+    assert.equal(
+        response.body.error,
+        "Workflow content cannot be empty."
+    );
+});
+
+test("POST /api/github-actions/parse rejects workflows without jobs", async () => {
+    const response = await request(app)
+        .post("/api/github-actions/parse")
+        .send({
+            workflowText: `
+name: Empty Workflow
+on: push
+`
+        });
+
+    assert.equal(response.status, 400);
+    assert.equal(response.body.success, false);
+    assert.match(response.body.error, /jobs section/);
+});
